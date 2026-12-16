@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use LiveScoreboard\Cli\RealSleeper;
+use LiveScoreboard\Cli\SimulateCommand;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+exit((new SimulateCommand(new RealSleeper(), STDOUT, STDERR))->run(array_slice($argv, 1)));
