@@ -77,8 +77,8 @@ final class Scoreboard
 
     private function liveGame(string $homeCode, string $awayCode): Game
     {
-        $home = TeamCode::fromString($homeCode);
-        $away = TeamCode::fromString($awayCode);
+        $home = $this->catalog->get(TeamCode::fromString($homeCode))->code;
+        $away = $this->catalog->get(TeamCode::fromString($awayCode))->code;
 
         return $this->games->find($home, $away) ?? throw GameNotFound::between($home, $away);
     }

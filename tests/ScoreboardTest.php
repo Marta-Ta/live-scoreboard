@@ -72,6 +72,20 @@ final class ScoreboardTest extends TestCase
         $this->board->startGame('MEX', 'XXX');
     }
 
+    public function testUpdateWithUnknownTeamIsUnknownTeam(): void
+    {
+        $this->expectException(UnknownTeam::class);
+
+        $this->board->updateScore('XXX', 'CAN', 1, 0);
+    }
+
+    public function testFinishWithUnknownTeamIsUnknownTeam(): void
+    {
+        $this->expectException(UnknownTeam::class);
+
+        $this->board->finishGame('MEX', 'XXX');
+    }
+
     public function testRejectsSameTeam(): void
     {
         $this->expectException(SameTeam::class);

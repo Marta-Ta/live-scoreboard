@@ -36,6 +36,7 @@ final class SimulationArgumentsTest extends TestCase
     {
         self::assertEquals(new SimulationArguments(1, 1, null, 1000), SimulationArguments::fromArgv(['1', '1']));
         self::assertEquals(new SimulationArguments(9, 29, null, 1000), SimulationArguments::fromArgv(['9', '29']));
+        self::assertEquals(new SimulationArguments(1, 1, null, 10000), SimulationArguments::fromArgv(['1', '1', '--delay=10000']));
     }
 
     /**
@@ -66,6 +67,8 @@ final class SimulationArgumentsTest extends TestCase
         yield 'updates too many' => [['3', '30']];
         yield 'negative delay' => [['3', '10', '--delay=-1']];
         yield 'empty delay' => [['3', '10', '--delay=']];
+        yield 'delay above limit' => [['3', '10', '--delay=10001']];
+        yield 'delay overflowing' => [['3', '10', '--delay=9223372036854775807']];
         yield 'seed not a number' => [['3', '10', '--seed=x']];
         yield 'unknown option' => [['3', '10', '--verbose']];
         yield 'huge number' => [['99999999999999999999', '10']];

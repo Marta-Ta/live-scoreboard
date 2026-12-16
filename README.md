@@ -33,14 +33,14 @@ Individual checks: `composer test`, `composer stan`, `composer cs`, `composer cs
 ### Simulation
 
 ```
-bin/scoreboard <games 1-9> <updates 1-29> [--seed=<int>] [--delay=<ms>]
+bin/scoreboard <games 1-9> <updates 1-29> [--seed=<int>] [--delay=<ms 0-10000>]
 ```
 
 The simulation draws `2 × games` teams from the catalog, pairs them and starts
 the games. It then scores `updates` goals in total. Each goal goes to a random
 game and a random side, uses the public `updateScore` API, and is logged
 (`[ 7/12] MEX 1 - 0 CAN`). After each goal the simulation waits `--delay` ms
-(default 1000). At the end it prints the live games in start order and then
+(0–10000, default 1000). At the end it prints the live games in start order and then
 the summary. The seed is always printed: if you pass the same `--seed`, you
 get the same run. Invalid input prints the usage to STDERR and exits with
 code `2`.

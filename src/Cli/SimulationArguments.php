@@ -6,11 +6,12 @@ namespace LiveScoreboard\Cli;
 
 final readonly class SimulationArguments
 {
-    public const string USAGE = 'Usage: bin/scoreboard <games 1-9> <updates 1-29> [--seed=<int>] [--delay=<ms>]';
+    public const string USAGE = 'Usage: bin/scoreboard <games 1-9> <updates 1-29> [--seed=<int>] [--delay=<ms 0-10000>]';
 
     private const int MAX_GAMES = 9;
     private const int MAX_UPDATES = 29;
     private const int DEFAULT_DELAY_MS = 1000;
+    private const int MAX_DELAY_MS = 10000;
 
     public function __construct(
         public int $games,
@@ -35,8 +36,8 @@ final readonly class SimulationArguments
                 $seed = self::integer(substr($arg, 7), '--seed');
             } elseif (str_starts_with($arg, '--delay=')) {
                 $delayMs = self::integer(substr($arg, 8), '--delay');
-                if ($delayMs < 0) {
-                    throw new InvalidArguments('--delay must be 0 or more milliseconds.');
+                if ($delayMs < 0 || $delayMs > self::MAX_DELAY_MS) {
+                    throw new InvalidArguments(sprintf('--delay must be between 0 and %d milliseconds.', self::MAX_DELAY_MS));
                 }
             } elseif (str_starts_with($arg, '-') && preg_match('/^-\d/', $arg) !== 1) {
                 throw new InvalidArguments(sprintf('Unknown option "%s".', $arg));
