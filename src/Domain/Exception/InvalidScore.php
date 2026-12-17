@@ -6,8 +6,8 @@ namespace LiveScoreboard\Domain\Exception;
 
 final class InvalidScore extends \InvalidArgumentException implements ScoreboardException
 {
-    public static function negative(int $home, int $away): self
+    public static function outOfRange(int $home, int $away, int $max): self
     {
-        return new self(sprintf('Score cannot be negative, got %d - %d.', $home, $away));
+        return new self(sprintf('Each side of the score must be between 0 and %d, got %d - %d.', $max, $home, $away));
     }
 }

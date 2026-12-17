@@ -219,6 +219,27 @@ final class ScoreboardTest extends TestCase
         $this->board->updateScore('MEX', 'CAN', 0, -1);
     }
 
+    public function testHighestScoresKeepSummaryWorking(): void
+    {
+        $this->startWithScore('MEX', 'CAN', 300, 300);
+        $this->startWithScore('ESP', 'BRA', 1, 0);
+
+        self::assertSame(['Mexico 300 - Canada 300', 'Spain 1 - Brazil 0'], self::lines($this->board->summary()));
+    }
+
+    public function testOverflowingScoreIsRejectedAndBoardStaysReadable(): void
+    {
+        $this->startWithScore('MEX', 'CAN', 1, 0);
+
+        try {
+            $this->board->updateScore('MEX', 'CAN', PHP_INT_MAX, 1);
+            self::fail('Overflowing score should have been rejected.');
+        } catch (InvalidScore) {
+        }
+
+        self::assertSame(['Mexico 1 - Canada 0'], self::lines($this->board->summary()));
+    }
+
     public function testCodesAreCaseInsensitive(): void
     {
         $this->board->startGame('mex', ' can ');
