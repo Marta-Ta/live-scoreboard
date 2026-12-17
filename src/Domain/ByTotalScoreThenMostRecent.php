@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace LiveScoreboard\Domain;
 
 /**
- * Summary ordering rule: total score descending; on a tie,
+ * The task's summary rule: total score descending; on a tie,
  * the most recently started game (higher sequence) comes first.
  */
-final class SummaryOrder
+final class ByTotalScoreThenMostRecent implements GameOrder
 {
-    /**
-     * @param list<Game> $games
-     *
-     * @return list<Game>
-     */
     public function sort(array $games): array
     {
         usort(

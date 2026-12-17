@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace LiveScoreboard;
 
+use LiveScoreboard\Domain\ByTotalScoreThenMostRecent;
 use LiveScoreboard\Domain\Exception\GameNotFound;
 use LiveScoreboard\Domain\Exception\TeamAlreadyPlaying;
 use LiveScoreboard\Domain\Game;
+use LiveScoreboard\Domain\GameOrder;
 use LiveScoreboard\Domain\GameRepository;
 use LiveScoreboard\Domain\Score;
-use LiveScoreboard\Domain\SummaryOrder;
 use LiveScoreboard\Domain\TeamCatalog;
 use LiveScoreboard\Domain\TeamCode;
 
@@ -26,7 +27,7 @@ final class Scoreboard
     public function __construct(
         private readonly TeamCatalog $catalog,
         private readonly GameRepository $games,
-        private readonly SummaryOrder $order = new SummaryOrder(),
+        private readonly GameOrder $order = new ByTotalScoreThenMostRecent(),
     ) {}
 
     public function startGame(string $homeCode, string $awayCode): void

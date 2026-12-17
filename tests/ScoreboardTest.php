@@ -10,6 +10,7 @@ use LiveScoreboard\Domain\Exception\SameTeam;
 use LiveScoreboard\Domain\Exception\ScoreboardException;
 use LiveScoreboard\Domain\Exception\TeamAlreadyPlaying;
 use LiveScoreboard\Domain\Exception\UnknownTeam;
+use LiveScoreboard\Domain\GameOrder;
 use LiveScoreboard\GameView;
 use LiveScoreboard\Infrastructure\InMemoryGameRepository;
 use LiveScoreboard\Infrastructure\WorldCupTeams;
@@ -238,6 +239,22 @@ final class ScoreboardTest extends TestCase
         }
 
         self::assertSame(['Mexico 1 - Canada 0'], self::lines($this->board->summary()));
+    }
+
+    public function testSummaryUsesInjectedOrder(): void
+    {
+        $startOrder = new class implements GameOrder {
+            public function sort(array $games): array
+            {
+                return $games;
+            }
+        };
+        $board = new Scoreboard(WorldCupTeams::catalog(), new InMemoryGameRepository(), $startOrder);
+        $board->startGame('MEX', 'CAN');
+        $board->startGame('ESP', 'BRA');
+        $board->updateScore('ESP', 'BRA', 1, 0);
+
+        self::assertSame(['Mexico 0 - Canada 0', 'Spain 1 - Brazil 0'], self::lines($board->summary()));
     }
 
     public function testCodesAreCaseInsensitive(): void

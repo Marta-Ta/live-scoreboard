@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace LiveScoreboard\Tests\Domain;
 
+use LiveScoreboard\Domain\ByTotalScoreThenMostRecent;
 use LiveScoreboard\Domain\Game;
+use LiveScoreboard\Domain\GameOrder;
 use LiveScoreboard\Domain\Score;
-use LiveScoreboard\Domain\SummaryOrder;
 use LiveScoreboard\Domain\TeamCode;
 use PHPUnit\Framework\TestCase;
 
-final class SummaryOrderTest extends TestCase
+final class ByTotalScoreThenMostRecentTest extends TestCase
 {
     public function testSortsByTotalDescending(): void
     {
         $low = self::game('MEX', 'CAN', 1, 1, 0);
         $high = self::game('ESP', 'BRA', 2, 3, 2);
 
-        self::assertSame([$high, $low], (new SummaryOrder())->sort([$low, $high]));
+        self::assertSame([$high, $low], self::order()->sort([$low, $high]));
     }
 
     public function testTieGoesToMostRecentlyStarted(): void
@@ -25,7 +26,7 @@ final class SummaryOrderTest extends TestCase
         $older = self::game('MEX', 'CAN', 1, 2, 2);
         $newer = self::game('ESP', 'BRA', 2, 4, 0);
 
-        self::assertSame([$newer, $older], (new SummaryOrder())->sort([$older, $newer]));
+        self::assertSame([$newer, $older], self::order()->sort([$older, $newer]));
     }
 
     public function testDoesNotModifyInput(): void
@@ -34,7 +35,7 @@ final class SummaryOrderTest extends TestCase
         $high = self::game('ESP', 'BRA', 2, 1, 0);
         $input = [$low, $high];
 
-        (new SummaryOrder())->sort($input);
+        self::order()->sort($input);
 
         self::assertSame([$low, $high], $input);
     }
@@ -49,12 +50,17 @@ final class SummaryOrderTest extends TestCase
             self::game('ARG', 'AUS', 5, 3, 1),
         ];
 
-        $sorted = (new SummaryOrder())->sort($games);
+        $sorted = self::order()->sort($games);
 
         self::assertSame(
             ['URU', 'ESP', 'MEX', 'ARG', 'GER'],
             array_map(static fn(Game $game): string => $game->home->value, $sorted),
         );
+    }
+
+    private static function order(): GameOrder
+    {
+        return new ByTotalScoreThenMostRecent();
     }
 
     private static function game(string $home, string $away, int $sequence, int $homeScore, int $awayScore): Game
