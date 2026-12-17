@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace LiveScoreboard\Domain;
 
+use LiveScoreboard\Domain\Exception\GameAlreadyLive;
+
 /**
  * Storage of live games. Games are identified by the ordered pair (home, away).
  */
@@ -15,12 +17,13 @@ interface GameRepository
     public function nextSequence(): int;
 
     /**
-     * @throws \LogicException when a game with the same pair is already stored
+     * @throws GameAlreadyLive when a game with the same pair is already stored
      */
     public function add(Game $game): void;
 
     /**
-     * Persists changes of an already stored game.
+     * Persists changes of an already stored game. Changes made to a Game
+     * obtained from find()/all() are not stored until this is called.
      */
     public function save(Game $game): void;
 

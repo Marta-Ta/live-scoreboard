@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace LiveScoreboard\Tests\Infrastructure;
 
+use LiveScoreboard\Domain\Exception\GameAlreadyLive;
 use LiveScoreboard\Domain\Game;
+use LiveScoreboard\Domain\Score;
 use LiveScoreboard\Domain\TeamCode;
 use LiveScoreboard\Infrastructure\InMemoryGameRepository;
 use PHPUnit\Framework\TestCase;
@@ -30,7 +32,7 @@ final class InMemoryGameRepositoryTest extends TestCase
         $game = $this->game('MEX', 'CAN');
         $this->repository->add($game);
 
-        self::assertSame($game, $this->repository->find(self::code('MEX'), self::code('CAN')));
+        self::assertEquals($game, $this->repository->find(self::code('MEX'), self::code('CAN')));
         self::assertNull($this->repository->find(self::code('CAN'), self::code('MEX')));
     }
 
@@ -64,14 +66,37 @@ final class InMemoryGameRepositoryTest extends TestCase
         $this->repository->add($third);
         $this->repository->add($first);
 
-        self::assertSame([$first, $second, $third], $this->repository->all());
+        self::assertEquals([$first, $second, $third], $this->repository->all());
+    }
+
+    public function testChangesAreInvisibleUntilSaved(): void
+    {
+        $this->repository->add($this->game('MEX', 'CAN'));
+        $found = $this->repository->find(self::code('MEX'), self::code('CAN'));
+        self::assertNotNull($found);
+
+        $found->updateScore(new Score(1, 0));
+        self::assertEquals(Score::zero(), $this->repository->find(self::code('MEX'), self::code('CAN'))?->score);
+
+        $this->repository->save($found);
+        self::assertEquals(new Score(1, 0), $this->repository->find(self::code('MEX'), self::code('CAN'))?->score);
+    }
+
+    public function testAddedGameIsDetachedFromCaller(): void
+    {
+        $game = $this->game('MEX', 'CAN');
+        $this->repository->add($game);
+
+        $game->updateScore(new Score(5, 0));
+
+        self::assertEquals(Score::zero(), $this->repository->all()[0]->score);
     }
 
     public function testAddingSamePairTwiceThrows(): void
     {
         $this->repository->add($this->game('MEX', 'CAN'));
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(GameAlreadyLive::class);
 
         $this->repository->add($this->game('MEX', 'CAN'));
     }
