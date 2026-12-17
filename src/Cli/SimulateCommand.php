@@ -12,6 +12,10 @@ use Random\Randomizer;
 
 /**
  * Entry point of bin/scoreboard: parses arguments and wires the simulation.
+ *
+ * Deliberately also the composition root of the demo: the seed is known only after
+ * parsing, and the Randomizer needs it, so wiring here avoids a factory indirection.
+ * A real application would wire Scoreboard in its DI container instead.
  */
 final class SimulateCommand
 {

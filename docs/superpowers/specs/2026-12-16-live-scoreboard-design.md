@@ -228,3 +228,18 @@ layer, not in the domain.
 Exact class/file names within the layout above, exception message wording,
 log/output formatting details, PHPUnit/PHPStan/CS config details, order of
 TDD steps and commit granularity.
+
+## 11. Revisions after review (2026-12-17)
+
+- Score: each side limited to **0–300** (`InvalidScore`); an unbounded value
+  overflowed `total()` and broke `summary()` for the whole board.
+- `SummaryOrder` replaced by the **`GameOrder`** interface with the
+  `ByTotalScoreThenMostRecent` implementation (default in `Scoreboard`).
+- `InMemoryGameRepository` stores and returns **copies**; changes are visible
+  only after `save()`. Duplicate `add()` raises **`GameAlreadyLive`**
+  (a `ScoreboardException`) instead of `LogicException`.
+- Update/finish resolve codes through the catalog (`UnknownTeam`); CLI
+  `--delay` limited to 0–10000 ms.
+- Not changed, by decision: a rejected `startGame` may skip a sequence number
+  (gaps are allowed and invisible through the API); `SimulateCommand` stays
+  the demo's composition root.

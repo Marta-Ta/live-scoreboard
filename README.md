@@ -79,8 +79,8 @@ Every rejected operation throws an exception that implements
    `MEX – CAN`, then `updateScore('CAN', 'MEX', …)` throws `GameNotFound`. The
    board never swaps sides silently. This protects against updating the wrong
    game in a system that has no authentication.
-6. `updateScore` sets the **absolute** score, not a delta. Scores must be ≥ 0
-   (`InvalidScore`). Lowering a score is allowed (VAR correction). Setting the
+6. `updateScore` sets the **absolute** score, not a delta. Each side must be
+   between 0 and 300 (`InvalidScore`). Lowering a score is allowed (VAR correction). Setting the
    same score again is allowed.
 7. `finishGame` removes the game from the board, so it no longer appears in
    `liveGames()` or `summary()`. This follows the task text literally:
@@ -109,11 +109,12 @@ Every rejected operation throws an exception that implements
                      └──┬────────┬───────┬─┘
         ┌───────────────┘        │       └──────────────┐
 ┌───────▼───────┐       ┌────────▼───────┐      ┌───────▼──────┐
-│  TeamCatalog  │       │ GameRepository │      │ SummaryOrder │
-│  (interface)  │       │  (interface)   │      │  (rule)      │
-└───────┬───────┘       └────────┬───────┘      └──────────────┘
-  InMemoryTeamCatalog    InMemoryGameRepository
-  + WorldCupTeams              stores Game ── Score, TeamCode
+│  TeamCatalog  │       │ GameRepository │      │  GameOrder   │
+│  (interface)  │       │  (interface)   │      │ (interface)  │
+└───────┬───────┘       └────────┬───────┘      └───────┬──────┘
+  InMemoryTeamCatalog    InMemoryGameRepository   ByTotalScore-
+  + WorldCupTeams        stores copies of Game    ThenMostRecent
+                         ── Score, TeamCode
 ```
 
 The components and their responsibilities:
@@ -128,10 +129,18 @@ The components and their responsibilities:
     checks (is the code in the catalog?) need the catalog.
 - **`Domain\Game`**: the entity. It holds the pair, the score and the start
   sequence. It owns the rules that concern a single game.
-- **`Domain\SummaryOrder`**: the sorting rule, isolated and tested on its own.
+- **`Domain\GameOrder`**: the summary ordering policy. Its implementation
+  `ByTotalScoreThenMostRecent` holds the task's rule and is tested on its own.
+  `Scoreboard` uses it by default, and another policy can be injected.
 - **`Domain\TeamCatalog` / `GameRepository`**: interfaces for the team
   dictionary and the storage. This repository ships in-memory implementations
   of both, as the task requires.
+  - `InMemoryGameRepository` stores and returns **copies**, like a database
+    would. A change to a `Game` becomes visible only after `save()`, so a
+    missing `save()` call fails the tests instead of hiding until a real
+    database is plugged in.
+  - Adding a pair that is already stored raises `GameAlreadyLive`. This is the
+    storage-level guard behind the facade's own checks.
 - **`Scoreboard`**: the public facade.
   - It owns the rules that involve several games: one live game per team, and
     addressing a game by its pair.
@@ -167,6 +176,10 @@ Other decisions:
 
 ## Assumptions
 
+- **Score limit of 300 per side:** this is deliberately far above any real
+  football score (even basketball would fit). It catches typos such as `100`
+  typed instead of `10`, and it keeps totals far from integer overflow. Without
+  the limit, one absurd score could break `summary()` for the whole board.
 - **Load:** each game receives a few to a dozen-plus score updates over 15–120
   minutes. Sorting on every `summary()` call is therefore simpler and fast
   enough, and a sorted index is not needed.
@@ -189,8 +202,13 @@ Other decisions:
   the live board itself would not change.
 - **Persistent storage:** add a new `GameRepository` implementation (SQL,
   Redis). `Scoreboard` already calls `save()` after an update, so it would need
-  no change. Concurrent writers would then need optimistic locking (a version
-  column) or row locks.
+  no change. Concurrent writers would then need two things:
+  - optimistic locking (a version column) or row locks for score updates;
+  - unique constraints on the live pair and on each team's live game (or one
+    transaction around the check and the insert) for "one live game per team".
+    The check in `Scoreboard` is check-then-act. Under concurrency, the
+    database is what enforces the rule, and a violation maps to
+    `GameAlreadyLive` / `TeamAlreadyPlaying`.
 - **Data feed integration / more operations:** move to approach C, with
   commands and handlers per operation and domain events (`GameStarted`,
   `ScoreUpdated`, `GameFinished`) that other consumers can subscribe to.
